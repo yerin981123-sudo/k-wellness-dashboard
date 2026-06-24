@@ -10,23 +10,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --cool: #3B9EE8;
-      --cool-soft: #7DCEFF;
-      --hot: #FF6635;
-      --hot-soft: #FFAB7A;
-      --bg: #0B0C10;
-      --card: #131420;
-      --card-hover: #1a1b2e;
-      --border: #22243a;
-      --muted: #555870;
-      --sub: #3a3d5c;
+      --cool: #2B8FD8;
+      --cool-soft: #1A6FC4;
+      --hot: #F05520;
+      --hot-soft: #E8814A;
+      --bg: #F0F2F8;
+      --card: #FFFFFF;
+      --card-hover: #F7F8FF;
+      --border: #DDE1F0;
+      --muted: #8B90A8;
+      --sub: #B0B5CC;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
       background: var(--bg);
-      color: #e2e4f0;
+      color: #1a1c2e;
       font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif;
       min-height: 100vh;
       padding: 40px 24px;
@@ -48,7 +48,7 @@
       padding: 22px;
       transition: background .25s, border-color .25s, transform .25s;
     }
-    .card:hover { background: var(--card-hover); border-color: #303255; transform: translateY(-2px); }
+    .card:hover { background: var(--card-hover); border-color: #C8CCDF; transform: translateY(-2px); }
 
     /* ── badge ── */
     .badge {
@@ -56,8 +56,8 @@
       padding: 3px 11px; border-radius: 20px;
       font-size: 11px; font-weight: 600; letter-spacing: .04em;
     }
-    .badge-cool { background: rgba(59,158,232,.12); color: var(--cool-soft); border: 1px solid rgba(59,158,232,.2); }
-    .badge-hot  { background: rgba(255,102,53,.12);  color: var(--hot-soft);  border: 1px solid rgba(255,102,53,.2); }
+    .badge-cool { background: rgba(43,143,216,.1); color: #1A6FC4; border: 1px solid rgba(43,143,216,.25); }
+    .badge-hot  { background: rgba(240,85,32,.1);  color: #D04010;  border: 1px solid rgba(240,85,32,.25); }
 
     /* ── header ── */
     .header { margin-bottom: 32px; }
@@ -111,11 +111,11 @@
     .legend-item { display: flex; align-items: center; justify-content: space-between; }
     .legend-left { display: flex; align-items: center; gap: 8px; }
     .legend-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .legend-name { font-size: 11px; color: #8b8eab; }
+    .legend-name { font-size: 11px; color: #555870; }
     .legend-right { display: flex; align-items: center; gap: 8px; }
     .progress-track { width: 60px; height: 6px; border-radius: 6px; background: var(--border); overflow: hidden; }
     .progress-fill  { height: 100%; border-radius: 6px; }
-    .legend-pct { font-size: 11px; font-weight: 600; color: #c5c8e8; min-width: 28px; text-align: right; }
+    .legend-pct { font-size: 11px; font-weight: 600; color: #1a1c2e; min-width: 28px; text-align: right; }
 
     /* insight box */
     .insight-box {
@@ -147,13 +147,13 @@
     .acbar-pur  { background: linear-gradient(180deg, #d8b4fe, #8b5cf6); }
     .insight-col-title { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
     .insight-col-sub   { font-size: 10px; color: var(--sub); margin-bottom: 8px; margin-top: 2px; }
-    .insight-col-body  { font-size: 12px; color: #8b8eab; line-height: 1.7; }
-    .hl-cool { color: var(--cool-soft); font-weight: 600; }
-    .hl-hot  { color: var(--hot-soft);  font-weight: 600; }
-    .hl-pur  { color: #d8b4fe; font-weight: 600; }
+    .insight-col-body  { font-size: 12px; color: #555870; line-height: 1.7; }
+    .hl-cool { color: #1A6FC4; font-weight: 600; }
+    .hl-hot  { color: #D04010; font-weight: 600; }
+    .hl-pur  { color: #7c3aed; font-weight: 600; }
 
     /* page footer */
-    .page-footer { text-align: center; font-size: 10px; color: #2a2c42; margin-top: 24px; letter-spacing: .12em; text-transform: uppercase; }
+    .page-footer { text-align: center; font-size: 10px; color: #B0B5CC; margin-top: 24px; letter-spacing: .12em; text-transform: uppercase; }
 
     /* fade-in animations */
     @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
@@ -435,10 +435,10 @@
 <script>
 /* ── 공통 tooltip 스타일 ── */
 const tooltipDefaults = {
-  backgroundColor: '#1a1b2e',
-  titleColor: '#fff',
-  bodyColor: '#9ca3af',
-  borderColor: '#303255',
+  backgroundColor: '#ffffff',
+  titleColor: '#1a1c2e',
+  bodyColor: '#555870',
+  borderColor: '#DDE1F0',
   borderWidth: 1,
 };
 
@@ -456,7 +456,7 @@ new Chart(document.getElementById('donutChart').getContext('2d'), {
     datasets: [{
       data: trafficData.values,
       backgroundColor: trafficData.colors,
-      borderColor: '#131420',
+      borderColor: '#ffffff',
       borderWidth: 3,
       hoverBorderWidth: 0,
       hoverOffset: 6,
@@ -517,13 +517,13 @@ new Chart(document.getElementById('externalChart').getContext('2d'), {
     scales: {
       x: {
         max: 100,
-        grid: { color: 'rgba(34,36,58,.8)' },
-        ticks: { color: '#555870', font: { size: 10 }, callback: v => v + '%' },
+        grid: { color: 'rgba(200,204,220,.5)' },
+        ticks: { color: '#8B90A8', font: { size: 10 }, callback: v => v + '%' },
         border: { display: false },
       },
       y: {
         grid: { display: false },
-        ticks: { color: '#9ca3af', font: { size: 12, weight: '500' } },
+        ticks: { color: '#555870', font: { size: 12, weight: '500' } },
         border: { display: false },
       }
     }
@@ -535,9 +535,9 @@ const CLICK_DATA = { '410': 8, '840': 0 }; // KR=410, US=840
 
 function countryFill(id) {
   const sid = String(id);
-  if (sid === '410') return '#FF6635'; // Korea — HOT
-  if (sid === '840') return '#252840'; // US — dim
-  return '#1c1e2e';                    // 기타
+  if (sid === '410') return '#F05520'; // Korea — HOT
+  if (sid === '840') return '#C8D4E8'; // US — dim blue
+  return '#DDE3EE';                    // 기타
 }
 
 fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
@@ -568,12 +568,12 @@ fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
       .attr('class', 'country')
       .attr('d', pathGen)
       .attr('fill', d => countryFill(d.id))
-      .attr('stroke', '#0a0b14')
-      .attr('stroke-width', 0.4)
+      .attr('stroke', '#ffffff')
+      .attr('stroke-width', 0.6)
       .on('mouseenter', function(event, d) {
         const sid = String(d.id);
         if (sid === '410' || sid === '840') {
-          d3.select(this).attr('fill', sid === '410' ? '#FF9F60' : '#3a3d60');
+          d3.select(this).attr('fill', sid === '410' ? '#FF8050' : '#A8B8D0');
           const names = { '410': '🇰🇷 South Korea — 8회 클릭', '840': '🇺🇸 United States — 0회 클릭' };
           tooltip.style('opacity', 1).text(names[sid]);
         }
@@ -593,8 +593,8 @@ fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
       .datum(borders)
       .attr('d', pathGen)
       .attr('fill', 'none')
-      .attr('stroke', '#0a0b14')
-      .attr('stroke-width', 0.3);
+      .attr('stroke', '#ffffff')
+      .attr('stroke-width', 0.4);
 
     // 한국 강조 글로우 (두 번 그려서 glow 효과)
     const korea = countries.features.find(f => String(f.id) === '410');
@@ -612,9 +612,9 @@ fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
     const tooltip = d3.select(svgEl.parentElement)
       .append('div')
       .style('position', 'absolute')
-      .style('background', '#1a1b2e')
-      .style('border', '1px solid #303255')
-      .style('color', '#e2e4f0')
+      .style('background', '#ffffff')
+      .style('border', '1px solid #DDE1F0')
+      .style('color', '#1a1c2e')
       .style('padding', '6px 12px')
       .style('border-radius', '8px')
       .style('font-size', '12px')
