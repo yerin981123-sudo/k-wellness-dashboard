@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>K-Wellness YouTube 성과 대시보드</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cool: #3B9EE8;
+      --cool-soft: #7DCEFF;
+      --hot: #FF6635;
+      --hot-soft: #FFAB7A;
+      --bg: #0B0C10;
+      --card: #131420;
+      --card-hover: #1a1b2e;
+      --border: #22243a;
+      --muted: #555870;
+      --sub: #3a3d5c;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: #e2e4f0;
+      font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+      padding: 40px 24px;
+    }
+
+    .wrap { max-width: 1280px; margin: 0 auto; }
+
+    /* ── gradient text ── */
+    .gt-dual  { background: linear-gradient(120deg, var(--cool-soft) 0%, var(--hot) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .gt-cool  { background: linear-gradient(120deg, var(--cool-soft), var(--cool)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .gt-hot   { background: linear-gradient(120deg, var(--hot-soft), var(--hot));  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .gt-pur   { background: linear-gradient(120deg, #d8b4fe, #8b5cf6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+
+    /* ── card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      transition: background .25s, border-color .25s, transform .25s;
+    }
+    .card:hover { background: var(--card-hover); border-color: #303255; transform: translateY(-2px); }
+
+    /* ── badge ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 11px; border-radius: 20px;
+      font-size: 11px; font-weight: 600; letter-spacing: .04em;
+    }
+    .badge-cool { background: rgba(59,158,232,.12); color: var(--cool-soft); border: 1px solid rgba(59,158,232,.2); }
+    .badge-hot  { background: rgba(255,102,53,.12);  color: var(--hot-soft);  border: 1px solid rgba(255,102,53,.2); }
+
+    /* ── header ── */
+    .header { margin-bottom: 32px; }
+    .header-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .live-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      font-size: 11px; margin-left: auto;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #4ade80;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(74,222,128,.5); }
+      50%      { box-shadow: 0 0 0 6px rgba(74,222,128,0); }
+    }
+    h1 { font-size: clamp(28px, 5vw, 52px); font-weight: 700; line-height: 1.1; margin-bottom: 8px; }
+    .header-sub { font-size: 13px; color: var(--muted); letter-spacing: .06em; }
+    .divider { height: 1px; margin-top: 24px; background: linear-gradient(90deg, transparent 0%, var(--cool) 35%, var(--hot) 65%, transparent 100%); opacity: .35; }
+
+    /* ── KPI grid ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .kpi-card { display: flex; flex-direction: column; }
+    .kpi-top  { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .kpi-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+    .kpi-sub   { font-size: 10px; color: var(--sub); margin-top: 2px; }
+    .kpi-value { font-size: 40px; font-weight: 700; line-height: 1; }
+    .kpi-unit  { font-size: 13px; color: var(--muted); margin-bottom: 2px; margin-left: 4px; vertical-align: bottom; }
+    .kpi-note  { font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+    /* ── charts grid ── */
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .chart-card { display: flex; flex-direction: column; }
+    .chart-title { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+    .chart-sub   { font-size: 10px; color: var(--sub); margin-bottom: 20px; }
+    .chart-wrap  { position: relative; }
+
+    /* donut center label */
+    .donut-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .donut-val { font-size: 34px; font-weight: 700; line-height: 1; }
+    .donut-lbl { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+    /* legend list */
+    .legend { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; }
+    .legend-left { display: flex; align-items: center; gap: 8px; }
+    .legend-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .legend-name { font-size: 11px; color: #8b8eab; }
+    .legend-right { display: flex; align-items: center; gap: 8px; }
+    .progress-track { width: 60px; height: 6px; border-radius: 6px; background: var(--border); overflow: hidden; }
+    .progress-fill  { height: 100%; border-radius: 6px; }
+    .legend-pct { font-size: 11px; font-weight: 600; color: #c5c8e8; min-width: 28px; text-align: right; }
+
+    /* insight box */
+    .insight-box {
+      margin-top: 20px; padding: 14px 16px; border-radius: 12px;
+      background: rgba(59,158,232,.05); border: 1px solid rgba(59,158,232,.12);
+    }
+    .insight-dot-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .insight-title   { font-size: 11px; font-weight: 600; color: var(--cool-soft); }
+    .insight-body    { font-size: 11px; color: var(--muted); line-height: 1.65; }
+
+    /* country flags */
+    .country-cards { display: flex; gap: 12px; margin-top: 20px; }
+    .country-card  {
+      flex: 1; padding: 14px; border-radius: 12px; text-align: center;
+    }
+    .country-card.kr { background: rgba(255,102,53,.06); border: 1px solid rgba(255,102,53,.15); }
+    .country-card.us { background: rgba(59,158,232,.04); border: 1px solid rgba(59,158,232,.08); }
+    .country-flag  { font-size: 22px; margin-bottom: 4px; }
+    .country-count { font-size: 26px; font-weight: 700; line-height: 1; }
+    .country-name  { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+    /* ── insight footer ── */
+    .insight-footer { }
+    .insight-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
+    .insight-col  { display: flex; gap: 14px; }
+    .acbar { width: 3px; border-radius: 4px; flex-shrink: 0; align-self: stretch; }
+    .acbar-cool { background: linear-gradient(180deg, var(--cool-soft), var(--cool)); }
+    .acbar-hot  { background: linear-gradient(180deg, var(--hot-soft), var(--hot)); }
+    .acbar-pur  { background: linear-gradient(180deg, #d8b4fe, #8b5cf6); }
+    .insight-col-title { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+    .insight-col-sub   { font-size: 10px; color: var(--sub); margin-bottom: 8px; margin-top: 2px; }
+    .insight-col-body  { font-size: 12px; color: #8b8eab; line-height: 1.7; }
+    .hl-cool { color: var(--cool-soft); font-weight: 600; }
+    .hl-hot  { color: var(--hot-soft);  font-weight: 600; }
+    .hl-pur  { color: #d8b4fe; font-weight: 600; }
+
+    /* page footer */
+    .page-footer { text-align: center; font-size: 10px; color: #2a2c42; margin-top: 24px; letter-spacing: .12em; text-transform: uppercase; }
+
+    /* fade-in animations */
+    @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+    .fu { animation: fadeUp .55s cubic-bezier(.16,1,.3,1) both; }
+    .d1{animation-delay:.05s} .d2{animation-delay:.12s} .d3{animation-delay:.19s}
+    .d4{animation-delay:.26s} .d5{animation-delay:.33s} .d6{animation-delay:.40s}
+    .d7{animation-delay:.47s} .d8{animation-delay:.54s} .d9{animation-delay:.61s}
+
+    /* vs divider text */
+    .vs-text { color: var(--muted); font-size: 14px; font-weight: 300; }
+
+    /* spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ── HEADER ── -->
+  <div class="header fu d1">
+    <div class="header-top">
+      <span class="badge badge-cool">❄️ COOL · 템플스테이</span>
+      <span class="vs-text">vs</span>
+      <span class="badge badge-hot">🔥 HOT · 찜질방</span>
+      <div class="live-pill">
+        <div class="live-dot"></div>
+        <span style="color:#4ade80;font-weight:600;">LIVE</span>
+        <span style="color:var(--muted)">· 최근 48시간</span>
+      </div>
+    </div>
+    <h1 class="gt-dual">당신의 K-웰니스 온도는?</h1>
+    <p class="header-sub">PICK YOUR K-WELLNESS : COOL vs HOT &nbsp;·&nbsp; YouTube 성과 분석 대시보드</p>
+    <div class="divider"></div>
+  </div>
+
+  <!-- ── KPI CARDS ── -->
+  <div class="kpi-grid">
+
+    <div class="card kpi-card fu d2">
+      <div class="kpi-top">
+        <div>
+          <p class="kpi-label">조회수</p>
+          <p class="kpi-sub">Views</p>
+        </div>
+      </div>
+      <div>
+        <span class="kpi-value gt-dual">52</span>
+        <span class="kpi-unit">회</span>
+      </div>
+      <p class="kpi-note">지난 48시간 기준</p>
+    </div>
+
+    <div class="card kpi-card fu d3">
+      <div class="kpi-top">
+        <div>
+          <p class="kpi-label">노출수</p>
+          <p class="kpi-sub">Impressions</p>
+        </div>
+      </div>
+      <div>
+        <span class="kpi-value gt-dual">23</span>
+        <span class="kpi-unit">회</span>
+      </div>
+      <p class="kpi-note">콘텐츠 노출 횟수</p>
+    </div>
+
+    <div class="card kpi-card fu d3">
+      <div class="kpi-top">
+        <div>
+          <p class="kpi-label">시청 시간</p>
+          <p class="kpi-sub">Watch Time</p>
+        </div>
+      </div>
+      <div>
+        <span class="kpi-value gt-dual">0.3</span>
+        <span class="kpi-unit">hrs</span>
+      </div>
+      <p class="kpi-note">약 18분 총 시청</p>
+    </div>
+
+    <div class="card kpi-card fu d4">
+      <div class="kpi-top">
+        <div>
+          <p class="kpi-label">순 시청자수</p>
+          <p class="kpi-sub">Unique Viewers</p>
+        </div>
+      </div>
+      <div>
+        <span class="kpi-value gt-dual">4</span>
+        <span class="kpi-unit">명</span>
+      </div>
+      <p class="kpi-note">고유 시청자 수</p>
+    </div>
+
+    <div class="card kpi-card fu d4" style="box-shadow:0 0 40px rgba(255,102,53,.07);">
+      <div class="kpi-top">
+        <div>
+          <p class="kpi-label">좋아요 비율</p>
+          <p class="kpi-sub">Like Rate</p>
+        </div>
+        <span class="badge badge-hot">🔥 HOT</span>
+      </div>
+      <div>
+        <span class="kpi-value gt-hot">100</span>
+        <span class="kpi-unit">%</span>
+      </div>
+      <p class="kpi-note">압도적 긍정 반응</p>
+    </div>
+
+    <div class="card kpi-card fu d5" style="box-shadow:0 0 40px rgba(59,158,232,.07);">
+      <div class="kpi-top">
+        <div>
+          <p class="kpi-label">엔딩화면 CTR</p>
+          <p class="kpi-sub">End Screen CTR</p>
+        </div>
+        <span class="badge badge-cool">❄️ COOL</span>
+      </div>
+      <div>
+        <span class="kpi-value gt-cool">17.7</span>
+        <span class="kpi-unit">%</span>
+      </div>
+      <p class="kpi-note">채널 평균과 동일</p>
+    </div>
+
+  </div><!-- /kpi-grid -->
+
+  <!-- ── CHARTS ROW 1: 도넛 + 외부유입 ── -->
+  <div class="chart-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
+
+    <!-- Donut: 유입경로 -->
+    <div class="card chart-card fu d5">
+      <p class="chart-title">유입 경로</p>
+      <p class="chart-sub">Traffic Sources</p>
+      <div class="chart-wrap" style="height:200px;">
+        <canvas id="donutChart"></canvas>
+        <div class="donut-center">
+          <span class="donut-val gt-dual">52</span>
+          <span class="donut-lbl">총 조회수</span>
+        </div>
+      </div>
+      <div class="legend" id="trafficLegend"></div>
+    </div>
+
+    <!-- Bar: 외부 유입 -->
+    <div class="card chart-card fu d6">
+      <p class="chart-title">외부 유입 상세</p>
+      <p class="chart-sub">External Traffic Breakdown</p>
+      <div style="flex:1; min-height:160px;">
+        <canvas id="externalChart"></canvas>
+      </div>
+      <div class="insight-box" style="margin-top:20px;">
+        <div class="insight-dot-row">
+          <div style="width:6px;height:6px;border-radius:50%;background:var(--cool);"></div>
+          <span class="insight-title">Canva.com 강세 확인</span>
+        </div>
+        <p class="insight-body">
+          외부 유입의 <strong style="color:var(--cool-soft)">84.6%</strong>가 Canva에서 발생.<br>
+          캠페인 랜딩 또는 공유 콘텐츠를 통한 유입으로 추정됩니다.
+        </p>
+      </div>
+    </div>
+
+  </div><!-- /chart-grid -->
+
+  <!-- ── CHART ROW 2: 세계 지도 ── -->
+  <div class="card fu d7" style="margin-bottom:14px; padding:22px;">
+    <p class="chart-title">국가별 링크 클릭수</p>
+    <p class="chart-sub" style="margin-bottom:20px;">Link Clicks by Country</p>
+
+    <div style="display:flex; gap:0; height:340px;">
+
+      <!-- 왼쪽: 국가 목록 -->
+      <div style="width:240px; flex-shrink:0; display:flex; flex-direction:column; gap:4px; padding-right:24px; border-right:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+          <span style="font-size:10px; font-weight:700; color:var(--muted); letter-spacing:.08em; text-transform:uppercase;">국가</span>
+          <span style="font-size:10px; font-weight:700; color:var(--muted); letter-spacing:.08em; text-transform:uppercase;">클릭수</span>
+        </div>
+
+        <!-- South Korea -->
+        <div style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:18px; line-height:1;">🇰🇷</span>
+              <span style="font-size:13px; font-weight:500; color:#e2e4f0;">South Korea</span>
+            </div>
+            <span style="font-size:14px; font-weight:700;" class="gt-hot">8</span>
+          </div>
+          <div style="height:5px; border-radius:5px; background:var(--border); overflow:hidden;">
+            <div style="height:100%; width:100%; border-radius:5px; background:linear-gradient(90deg,#FF9F60,#FF6635);"></div>
+          </div>
+        </div>
+
+        <!-- United States -->
+        <div style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:18px; line-height:1;">🇺🇸</span>
+              <span style="font-size:13px; font-weight:500; color:#8b8eab;">United States</span>
+            </div>
+            <span style="font-size:14px; font-weight:700; color:var(--sub);">0</span>
+          </div>
+          <div style="height:5px; border-radius:5px; background:var(--border); overflow:hidden;">
+            <div style="height:100%; width:0%; border-radius:5px; background:var(--cool);"></div>
+          </div>
+        </div>
+
+        <!-- 색상 범례 -->
+        <div style="margin-top:auto; padding-top:16px; border-top:1px solid var(--border);">
+          <p style="font-size:10px; color:var(--muted); margin-bottom:8px;">클릭 강도</p>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:10px; color:var(--sub);">0</span>
+            <div style="flex:1; height:6px; border-radius:4px; background:linear-gradient(90deg, #252840, #FF6635);"></div>
+            <span style="font-size:10px; color:var(--hot-soft);">8</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오른쪽: 지도 (D3 SVG) -->
+      <div style="flex:1; position:relative; min-height:300px;">
+        <div id="mapLoading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--muted);font-size:12px;">
+          <div style="width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--cool);border-radius:50%;animation:spin .8s linear infinite;"></div>
+          세계 지도 불러오는 중...
+        </div>
+        <svg id="worldMap" style="width:100%;height:100%;display:none;"></svg>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── INSIGHT FOOTER ── -->
+  <div class="card insight-footer fu d8">
+    <div class="insight-cols">
+
+      <div class="insight-col">
+        <div class="acbar acbar-cool"></div>
+        <div>
+          <p class="insight-col-title">COOL 인사이트</p>
+          <p class="insight-col-sub">Temple Stay</p>
+          <p class="insight-col-body">
+            엔딩화면 클릭률 <span class="hl-cool">17.7%</span>로 채널 평균과 동일.
+            템플스테이 콘텐츠의 차분한 몰입도를 반영하며,
+            지속 시청 유도 전략이 안정적으로 작동 중입니다.
+          </p>
+        </div>
+      </div>
+
+      <div class="insight-col">
+        <div class="acbar acbar-hot"></div>
+        <div>
+          <p class="insight-col-title">HOT 인사이트</p>
+          <p class="insight-col-sub">Jjimjilbang</p>
+          <p class="insight-col-body">
+            좋아요 비율 <span class="hl-hot">100%</span> 달성.
+            Canva 연동을 통한 외부 유입이 전체의 <span class="hl-hot">84.6%</span>를 차지하며
+            캠페인 확산 채널의 핵심 역할을 수행 중.
+          </p>
+        </div>
+      </div>
+
+      <div class="insight-col">
+        <div class="acbar acbar-pur"></div>
+        <div>
+          <p class="insight-col-title">다음 단계 제안</p>
+          <p class="insight-col-sub">Next Actions</p>
+          <p class="insight-col-body">
+            탐색 기능 유입 <span class="hl-pur">18%</span> 확대를 위한 태그·썸네일 최적화 권장.
+            국내 시청자 집중 현상을 활용하여 K-웰니스 커뮤니티 타겟 배포 전략 검토 필요.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <p class="page-footer fu d9">PICK YOUR K-WELLNESS · 캠페인 성과 대시보드 · 2025</p>
+
+</div><!-- /wrap -->
+
+<script>
+/* ── 공통 tooltip 스타일 ── */
+const tooltipDefaults = {
+  backgroundColor: '#1a1b2e',
+  titleColor: '#fff',
+  bodyColor: '#9ca3af',
+  borderColor: '#303255',
+  borderWidth: 1,
+};
+
+/* ── 1. 유입경로 도넛 차트 ── */
+const trafficData = {
+  labels: ['외부 (External)', '직접입력/알 수 없음', '탐색 기능', '추천 동영상', '기타 YouTube', '기타'],
+  values: [26, 20, 18, 14, 14, 8],
+  colors: ['#3B9EE8', '#2670B8', '#FF6635', '#FF9F60', '#E85B9E', '#8B5CF6'],
+};
+
+new Chart(document.getElementById('donutChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: trafficData.labels,
+    datasets: [{
+      data: trafficData.values,
+      backgroundColor: trafficData.colors,
+      borderColor: '#131420',
+      borderWidth: 3,
+      hoverBorderWidth: 0,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '74%',
+    animation: { animateRotate: true, duration: 900 },
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltipDefaults, callbacks: { label: c => `  ${c.label}: ${c.parsed}%` } }
+    }
+  }
+});
+
+/* 도넛 범례 동적 생성 */
+const legendEl = document.getElementById('trafficLegend');
+trafficData.labels.forEach((label, i) => {
+  const pct = trafficData.values[i];
+  legendEl.innerHTML += `
+    <div class="legend-item">
+      <div class="legend-left">
+        <div class="legend-dot" style="background:${trafficData.colors[i]}"></div>
+        <span class="legend-name">${label}</span>
+      </div>
+      <div class="legend-right">
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${pct}%;background:${trafficData.colors[i]}"></div>
+        </div>
+        <span class="legend-pct">${pct}%</span>
+      </div>
+    </div>`;
+});
+
+/* ── 2. 외부 유입 가로 바 차트 ── */
+new Chart(document.getElementById('externalChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['canva.com', 'zep.us'],
+    datasets: [{
+      data: [84.6, 7.7],
+      backgroundColor: ['rgba(59,158,232,.8)', 'rgba(255,102,53,.8)'],
+      borderRadius: 10,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    animation: { duration: 900 },
+    plugins: {
+      legend: { display: false },
+      tooltip: { ...tooltipDefaults, callbacks: { label: c => `  ${c.parsed.x}%` } }
+    },
+    scales: {
+      x: {
+        max: 100,
+        grid: { color: 'rgba(34,36,58,.8)' },
+        ticks: { color: '#555870', font: { size: 10 }, callback: v => v + '%' },
+        border: { display: false },
+      },
+      y: {
+        grid: { display: false },
+        ticks: { color: '#9ca3af', font: { size: 12, weight: '500' } },
+        border: { display: false },
+      }
+    }
+  }
+});
+
+/* ── 3. 세계 지도 (D3 SVG) ── */
+const CLICK_DATA = { '410': 8, '840': 0 }; // KR=410, US=840
+
+function countryFill(id) {
+  const sid = String(id);
+  if (sid === '410') return '#FF6635'; // Korea — HOT
+  if (sid === '840') return '#252840'; // US — dim
+  return '#1c1e2e';                    // 기타
+}
+
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+  .then(r => r.json())
+  .then(world => {
+    const svgEl = document.getElementById('worldMap');
+    document.getElementById('mapLoading').style.display = 'none';
+    svgEl.style.display = 'block';
+
+    const W = svgEl.clientWidth  || svgEl.parentElement.clientWidth  || 700;
+    const H = svgEl.clientHeight || svgEl.parentElement.clientHeight || 300;
+
+    const projection = d3.geoNaturalEarth1()
+      .scale(W / 6.3)
+      .translate([W / 2, H / 2]);
+
+    const pathGen = d3.geoPath().projection(projection);
+    const countries = topojson.feature(world, world.objects.countries);
+    const borders   = topojson.mesh(world, world.objects.countries, (a, b) => a !== b);
+
+    const svg = d3.select(svgEl);
+
+    // 국가 paths
+    svg.selectAll('path.country')
+      .data(countries.features)
+      .enter()
+      .append('path')
+      .attr('class', 'country')
+      .attr('d', pathGen)
+      .attr('fill', d => countryFill(d.id))
+      .attr('stroke', '#0a0b14')
+      .attr('stroke-width', 0.4)
+      .on('mouseenter', function(event, d) {
+        const sid = String(d.id);
+        if (sid === '410' || sid === '840') {
+          d3.select(this).attr('fill', sid === '410' ? '#FF9F60' : '#3a3d60');
+          const names = { '410': '🇰🇷 South Korea — 8회 클릭', '840': '🇺🇸 United States — 0회 클릭' };
+          tooltip.style('opacity', 1).text(names[sid]);
+        }
+      })
+      .on('mousemove', function(event) {
+        tooltip
+          .style('left', (event.offsetX + 12) + 'px')
+          .style('top',  (event.offsetY - 28) + 'px');
+      })
+      .on('mouseleave', function(event, d) {
+        d3.select(this).attr('fill', countryFill(d.id));
+        tooltip.style('opacity', 0);
+      });
+
+    // 국경선
+    svg.append('path')
+      .datum(borders)
+      .attr('d', pathGen)
+      .attr('fill', 'none')
+      .attr('stroke', '#0a0b14')
+      .attr('stroke-width', 0.3);
+
+    // 한국 강조 글로우 (두 번 그려서 glow 효과)
+    const korea = countries.features.find(f => String(f.id) === '410');
+    if (korea) {
+      svg.append('path')
+        .datum(korea)
+        .attr('d', pathGen)
+        .attr('fill', 'none')
+        .attr('stroke', '#FF6635')
+        .attr('stroke-width', 2.5)
+        .attr('opacity', 0.4);
+    }
+
+    // 툴팁
+    const tooltip = d3.select(svgEl.parentElement)
+      .append('div')
+      .style('position', 'absolute')
+      .style('background', '#1a1b2e')
+      .style('border', '1px solid #303255')
+      .style('color', '#e2e4f0')
+      .style('padding', '6px 12px')
+      .style('border-radius', '8px')
+      .style('font-size', '12px')
+      .style('pointer-events', 'none')
+      .style('opacity', 0)
+      .style('transition', 'opacity .15s');
+  })
+  .catch(() => {
+    document.getElementById('mapLoading').innerHTML =
+      '<span style="color:#555870;">⚠️ 지도 로딩 실패 — 인터넷 연결을 확인해주세요</span>';
+  });
+</script>
+</body>
+</html>
